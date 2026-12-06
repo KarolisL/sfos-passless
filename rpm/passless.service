@@ -1,0 +1,18 @@
+[Unit]
+Description=Passless FIDO2 Software Authenticator
+Documentation=https://github.com/pando85/passless
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/passless
+Restart=on-failure
+RestartSec=5s
+# Left off so trusted same-user browser launches can set up their sandbox.
+NoNewPrivileges=false
+LimitMEMLOCK=2M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=passless
+
+[Install]
+WantedBy=default.target

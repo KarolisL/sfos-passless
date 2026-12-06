@@ -1,0 +1,40 @@
+Name:       sailfish-passless
+Summary:    Software FIDO2/passkey authenticator (passless) for Sailfish OS
+Version:    0.27.4
+Release:    1
+License:    MIT
+URL:        https://github.com/pando85/passless
+Source0:    %{name}-%{version}.tar.gz
+Source1:    %{name}-%{version}-vendored.tar.gz
+Source2:    passless.service
+
+# Rust crates are vendored in Source0 (no network during the build).
+# The optional "tpm" feature is left off, so no libtss2 is needed and
+# credentials use the "local" backend.
+BuildRequires:  cargo
+BuildRequires:  rust
+BuildRequires:  gcc
+BuildRequires:  systemd-devel
+
+%description
+passless presents a virtual FIDO2 security key through /dev/uhid so that a
+browser with passkey support can use it. This package builds it without TPM
+support and ships a systemd user service. The user must be in the "uhid"
+group. Set "backend_type = \"local\"" in ~/.config/passless/config.toml.
+
+%prep
+# Source0 is the packaging tree; Source1 is upstream + vendored crates.
+%setup -q -c -n %{name}-%{version}
+tar -xzf %{SOURCE1} --strip-components=1
+
+%build
+cargo build --release --locked --offline -p passless
+
+%install
+install -D -m 0755 target/release/passless %{buildroot}%{_bindir}/passless
+install -D -m 0644 %{SOURCE2} %{buildroot}%{_userunitdir}/passless.service
+
+%files
+%license LICENSE
+%{_bindir}/passless
+%{_userunitdir}/passless.service
