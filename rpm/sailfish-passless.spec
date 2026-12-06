@@ -7,12 +7,13 @@ URL:        https://github.com/pando85/passless
 Source0:    %{name}-%{version}.tar.gz
 Source1:    %{name}-%{version}-vendored.tar.gz
 Source2:    passless.service
+# Upstream needs Rust >= 1.85 (edition 2024); Sailfish ships 1.75. Use the official
+# standalone toolchain (sha256 480fe527...e69153), unpacked in the build tree only.
+Source3:    rust-1.100.1-aarch64-unknown-linux-gnu.tar.xz
 
 # Rust crates are vendored in Source0 (no network during the build).
 # The optional "tpm" feature is left off, so no libtss2 is needed and
 # credentials use the "local" backend.
-BuildRequires:  cargo
-BuildRequires:  rust
 BuildRequires:  gcc
 BuildRequires:  systemd-devel
 
@@ -26,9 +27,14 @@ group. Set "backend_type = \"local\"" in ~/.config/passless/config.toml.
 # Source0 is the packaging tree; Source1 is upstream + vendored crates.
 %setup -q -c -n %{name}-%{version}
 tar -xzf %{SOURCE1} --strip-components=1
+mkdir ../rust-src ../rust-tc
+tar -xJf %{SOURCE3} -C ../rust-src --strip-components=1
+../rust-src/install.sh --prefix=$PWD/../rust-tc --components=rustc,cargo,rust-std-aarch64-unknown-linux-gnu --disable-ldconfig >/dev/null
 
 %build
-cargo build --release --locked --offline -p passless
+export PATH=$PWD/../rust-tc/bin:$PATH
+export LD_LIBRARY_PATH=$PWD/../rust-tc/lib
+cargo build --release --locked --offline -p passless-rs --bin passless
 
 %install
 install -D -m 0755 target/release/passless %{buildroot}%{_bindir}/passless

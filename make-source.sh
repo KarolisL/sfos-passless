@@ -13,6 +13,7 @@ mv "$W/x/passless-$VER" "$W/x/sailfish-passless-$VER"
 S="$W/x/sailfish-passless-$VER"
 mkdir "$S/.cargo"
 docker run --rm -v "$S":/s -w /s rust:latest sh -c 'cargo vendor --locked vendor > .cargo/config.toml'
-tar -C "$W/x" -czf "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz" "sailfish-passless-$VER"
+find "$W/x" -name "._*" -delete
+COPYFILE_DISABLE=1 tar --no-mac-metadata -C "$W/x" -czf "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz" "sailfish-passless-$VER"
 rm -rf "$W"
 ls -l "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz"

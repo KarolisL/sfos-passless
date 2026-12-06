@@ -3,3 +3,4 @@ rpms/
 build/
 .sfosbuild/
 target/
+rpm/rust-*.tar.xz
