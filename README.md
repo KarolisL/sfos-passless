@@ -17,3 +17,19 @@ authenticator) for Sailfish OS, built from source **without** the optional `tpm`
 ## Chum
 Chum builds from source on OBS with no network. Open points before submitting: Chum has to accept a
 bundled Rust toolchain (or provide Rust >= 1.85), and the 45 MB vendored source tarball.
+
+## Sailfish Secrets encryption (`rpm/sailfish-secrets.patch`)
+Built with the `sailfish` cargo feature, the `local` backend seals each credential file
+(AES-256-GCM, magic `PLSF1`). The 32-byte key is kept in the Sailfish Secrets collection `passless`
+(SQLCipher default plugin, device-locked, owner-only). The key is fetched on first use:
+
+1. quiet read; 2. if the collection is locked (always after a boot), a second read that lets the
+system show its "confirm" dialog (once per boot, 90 s timeout); 3. if no key exists **and no sealed
+file exists yet**, a new key is created. With sealed files but no key, it fails instead of
+generating a new key that would orphan them.
+
+Existing plain files stay readable and are encrypted in place once the key is available.
+Limits: the old plain bytes may linger in free blocks on disk; the PIN file is not encrypted;
+untested on a phone so far (in particular whether the unlock dialog appears for this background
+service). Shim: `cmd/passless/shim/sfsecrets.cpp` (C++/Qt5, one thread owns the event loop).
+The patch is regenerated with `diff -urN a b` against the vendored upstream tree.
