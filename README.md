@@ -48,14 +48,44 @@ OS versions, websites or authenticator features. Not submitted to Chum (see belo
    <https://github.com/sailfishos-chum/main>.
 2. **Install the browser:** in the Chum app, search for `sailfish-browser-next153` and install it. It brings its own web engine packages
    (`xulrunner-qt5-next153`, `sailfish-components-webview-qt5-next153`).
-3. **Install this package:** download the RPM from the
+3. **Install this package** with Harpoon (see below), or download the RPM from the
    [Releases](https://github.com/KarolisL/sfos-passless/releases) page and install it
-   (see "Install" below).
+   (see "Install manually").
 4. **Log out and back in, or reboot.** This applies the `uhid` group and starts the service.
 5. **Check the service:** `journalctl --user -t passless` should end with "Authenticator is running".
 6. **Use a passkey:** open the `next153` browser, go to a site that supports passkeys, and register or log
    in with a passkey. The first time after each boot, confirm the Sailfish Secrets dialog.
    Test with an account that has another way in, in case something goes wrong.
+
+## Install with Harpoon
+
+[Harpoon](https://harpoon-store.manisak.com) installs apps straight from their GitHub releases and
+keeps them updated. In Harpoon choose **Add app → Scan QR code** and scan this code (or paste
+`https://github.com/KarolisL/sfos-passless`):
+
+![Harpoon QR code for this repository](docs/add-to-harpoon.png)
+
+Harpoon only finds the package once a release with the RPM exists (see "Releases and CI"). This
+repository is not listed on the Harpoon Store website; scanning the code is how to add it.
+
+## Install manually
+
+Install the RPM from the [Releases](https://github.com/KarolisL/sfos-passless/releases) page
+(`rpm -U sailfish-passless-<version>.aarch64.rpm` as root; check it against `SHA256SUMS`). Then
+**log out and back in, or reboot**: the package adds the device user to the `uhid` group, which only
+applies to new sessions, and the service starts with the session. The first time a passkey is used
+after each boot, the system shows a Sailfish Secrets "confirm" dialog; confirm it.
+
+What the package installs:
+
+- `/usr/bin/passless` and the user service `/usr/lib/systemd/user/passless.service`.
+- A symlink in `/usr/lib/systemd/user/user-session.target.wants/` so the service is enabled (the
+  convention other Sailfish services use). No `systemctl enable` is needed.
+- The unit sets `PASSLESS_BACKEND_TYPE=local` and creates `~/.local/share/passless/local` first, so
+  there is no config file and no "create storage?" prompt.
+- A `%post` step that creates the `uhid` group if missing and adds the device user (uid 100000) to it.
+
+Logs: `journalctl --user -t passless` (or `sudo journalctl -t passless`).
 
 ### Remove
 
