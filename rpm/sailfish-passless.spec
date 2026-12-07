@@ -2,7 +2,7 @@ Name:       sailfish-passless
 Summary:    Software FIDO2/passkey authenticator (passless) for Sailfish OS
 Version:    0.27.4
 Release:    4
-License:    MIT
+License:    GPL-3.0-only
 URL:        https://github.com/pando85/passless
 Source0:    %{name}-%{version}.tar.gz
 Source1:    %{name}-%{version}-vendored.tar.gz
