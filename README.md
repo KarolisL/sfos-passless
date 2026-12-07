@@ -37,9 +37,8 @@ OS versions, websites or authenticator features. Not submitted to Chum (see belo
 ## Requirements on the phone
 
 - Sailfish OS, aarch64.
-- **A newer browser build than the stock one.** The stock Sailfish Browser (Gecko 115) has no passkey
-  support. This was only tested with **`sailfish-browser-next153`** (Gecko 153) from the Chum
-  repository. A newer `-nextNNN` build, if Chum has one, should work too but is untested here.
+- **`sailfish-browser-next153`** (Gecko 153) from the Chum repository. The stock Sailfish Browser
+  (Gecko 115) has no passkey support, so the stock browser will not work.
 - `/dev/uhid` (group `uhid`), which Sailfish provides.
 
 ## Setting up passkeys, step by step
@@ -47,15 +46,14 @@ OS versions, websites or authenticator features. Not submitted to Chum (see belo
 1. **Add the Chum repository** if you do not have it yet: install the Chum GUI application
    (SailfishOS:Chum) from the Jolla Store, or follow the instructions at
    <https://github.com/sailfishos-chum/main>.
-2. **Install the browser:** in the Chum app, search for `sailfish-browser-next153` (or a newer
-   `sailfish-browser-nextNNN`) and install it. It brings its own web engine packages
+2. **Install the browser:** in the Chum app, search for `sailfish-browser-next153` and install it. It brings its own web engine packages
    (`xulrunner-qt5-next153`, `sailfish-components-webview-qt5-next153`).
 3. **Install this package:** download the RPM from the
    [Releases](https://github.com/KarolisL/sfos-passless/releases) page and install it
    (see "Install" below).
 4. **Log out and back in, or reboot.** This applies the `uhid` group and starts the service.
 5. **Check the service:** `journalctl --user -t passless` should end with "Authenticator is running".
-6. **Use a passkey:** open the new browser, go to a site that supports passkeys, and register or log
+6. **Use a passkey:** open the `next153` browser, go to a site that supports passkeys, and register or log
    in with a passkey. The first time after each boot, confirm the Sailfish Secrets dialog.
    Test with an account that has another way in, in case something goes wrong.
 
