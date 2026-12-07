@@ -1,7 +1,7 @@
 Name:       sailfish-passless
 Summary:    Software FIDO2/passkey authenticator (passless) for Sailfish OS
 Version:    0.27.4
-Release:    2
+Release:    3
 License:    MIT
 URL:        https://github.com/pando85/passless
 Source0:    %{name}-%{version}.tar.gz
@@ -15,6 +15,7 @@ Source3:    rust-1.100.1-aarch64-unknown-linux-gnu.tar.xz
 # Rust crates are vendored in Source0 (no network during the build).
 # The optional "tpm" feature is left off, so no libtss2 is needed and
 # credentials use the "local" backend.
+Requires(post): shadow-utils
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  libsailfishsecrets-devel
@@ -25,7 +26,7 @@ BuildRequires:  systemd-devel
 passless presents a virtual FIDO2 security key through /dev/uhid so that a
 browser with passkey support can use it. This package builds it without TPM
 support and ships a systemd user service. The user must be in the "uhid"
-group. Set "backend_type = \"local\"" in ~/.config/passless/config.toml.
+group, which the package arranges. The service starts with the user session.
 
 %prep
 # Source0 is the packaging tree; Source1 is upstream + vendored crates.
@@ -51,7 +52,18 @@ cargo build --release --locked --offline -p passless-rs --bin passless --feature
 install -D -m 0755 target/release/passless %{buildroot}%{_bindir}/passless
 install -D -m 0644 %{SOURCE2} %{buildroot}%{_userunitdir}/passless.service
 
+# Sailfish starts user services through symlinks shipped in the package.
+mkdir -p %{buildroot}%{_userunitdir}/user-session.target.wants
+ln -s ../passless.service %{buildroot}%{_userunitdir}/user-session.target.wants/passless.service
+
+%post
+# /dev/uhid is group "uhid"; the device user needs it. Applies from the next login/boot.
+getent group uhid >/dev/null || groupadd -r uhid
+user=$(getent passwd 100000 | cut -d: -f1)
+[ -n "$user" ] && usermod -aG uhid "$user" || :
+
 %files
 %license LICENSE
 %{_bindir}/passless
 %{_userunitdir}/passless.service
+%{_userunitdir}/user-session.target.wants/passless.service

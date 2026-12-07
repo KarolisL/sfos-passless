@@ -33,3 +33,13 @@ Limits: the old plain bytes may linger in free blocks on disk; the PIN file is n
 untested on a phone so far (in particular whether the unlock dialog appears for this background
 service). Shim: `cmd/passless/shim/sfsecrets.cpp` (C++/Qt5, one thread owns the event loop).
 The patch is regenerated with `diff -urN a b` against the vendored upstream tree.
+
+## Turn-key install
+`rpm -U` / Chum install is all that is needed:
+- the user unit is enabled through a shipped symlink in `user-session.target.wants` (the phone's
+  own convention), so it starts with the session;
+- the unit sets `PASSLESS_BACKEND_TYPE=local` and pre-creates `~/.local/share/passless/local`
+  (no config file, no "create storage?" prompt);
+- `%post` adds the device user (uid 100000) to group `uhid`.
+First start after install: log out/in or reboot (group membership), then confirm the Sailfish
+Secrets dialog the first time a passkey is used after each boot.

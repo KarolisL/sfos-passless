@@ -1,9 +1,15 @@
 [Unit]
-Description=Passless FIDO2 Software Authenticator
+Description=Passless FIDO2 Software Authenticator (passkeys)
 Documentation=https://github.com/pando85/passless
 
 [Service]
 Type=simple
+# Credentials are kept in encrypted local files; the key lives in Sailfish Secrets.
+# Without this passless defaults to the "pass" backend, which does not work here.
+Environment=PASSLESS_BACKEND_TYPE=local
+UMask=0077
+# Created up front so passless does not ask for confirmation to create it.
+ExecStartPre=/bin/mkdir -p %h/.local/share/passless/local
 ExecStart=/usr/bin/passless
 Restart=on-failure
 RestartSec=5s
@@ -15,4 +21,4 @@ StandardError=journal
 SyslogIdentifier=passless
 
 [Install]
-WantedBy=default.target
+WantedBy=user-session.target
