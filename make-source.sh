@@ -15,7 +15,8 @@ S="$W/x/sailfish-passless-$VER"
 TAR_OPTS=""
 tar --version 2>/dev/null | grep -q bsdtar && TAR_OPTS="--no-mac-metadata"
 mkdir "$S/.cargo"
-docker run --rm -v "$S":/s -w /s rust:1.100.1 sh -c 'cargo vendor --locked vendor > .cargo/config.toml'
+# Run as the calling user so the vendored files can be removed afterwards (Linux).
+docker run --rm --user "$(id -u):$(id -g)" -e CARGO_HOME=/tmp/cargo-home -v "$S":/s -w /s rust:1.100.1 sh -c 'cargo vendor --locked vendor > .cargo/config.toml'
 find "$W/x" -name "._*" -delete
 COPYFILE_DISABLE=1 tar $TAR_OPTS -C "$W/x" -czf "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz" "sailfish-passless-$VER"
 rm -rf "$W"
