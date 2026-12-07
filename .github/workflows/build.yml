@@ -1,0 +1,93 @@
+name: Build RPM
+
+# AI-generated, untested CI. Builds the aarch64 RPM for Sailfish OS in an arm64 Sailfish rootfs
+# (sfosbuild + Docker). Pushing a tag v<Version>-<Release> (e.g. v0.27.4-4, matching the spec)
+# publishes the RPM as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SFOS_VERSION: "5.2.0.22"
+  SFOSBUILD_REF: "0032794834d89d257442f5fb671e3d295244ce21"
+  RUST_VERSION: "1.100.1"
+  RUST_SHA256: "480fe52727ce7372f0b2597c24e462bb3f25d1dc534a05c3e003cf7254e69153"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm   # native arm64: no emulation for the Sailfish rootfs
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache: false
+
+      - name: Install sfosbuild (pinned commit)
+        run: |
+          go install "github.com/mrcyjanek/sfosbuild@${SFOSBUILD_REF}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Workspace marker
+        run: mkdir -p .sfosbuild
+
+      - name: Vendor the upstream source
+        run: ./make-source.sh
+
+      - name: Download the Rust toolchain (checksum verified)
+        run: |
+          f="rust-${RUST_VERSION}-aarch64-unknown-linux-gnu.tar.xz"
+          curl -fsSL -o "rpm/$f" "https://static.rust-lang.org/dist/$f"
+          echo "${RUST_SHA256}  rpm/$f" | sha256sum -c -
+
+      - name: Check the tag matches the spec
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          ver=$(awk '/^Version:/ {print $2}' rpm/sailfish-passless.spec)
+          rel=$(awk '/^Release:/ {print $2}' rpm/sailfish-passless.spec)
+          [ "${GITHUB_REF_NAME}" = "v${ver}-${rel}" ] || {
+            echo "tag ${GITHUB_REF_NAME} != v${ver}-${rel} from the spec"; exit 1; }
+
+      - name: Build the RPM
+        run: sfosbuild "${SFOS_VERSION}" aarch64 rpm/sailfish-passless.spec
+
+      - name: Check the package
+        run: |
+          rpm_file=$(ls rpms/sailfish-passless-[0-9]*.aarch64.rpm)
+          ls -l rpms
+          (cd rpms && sha256sum "$(basename "$rpm_file")" > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sailfish-passless-rpm
+          path: |
+            rpms/sailfish-passless-[0-9]*.aarch64.rpm
+            rpms/SHA256SUMS
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # create the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sailfish-passless-rpm
+          path: dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "AI-generated code, not audited: it handles passkeys. See the README warning before installing. aarch64, Sailfish OS 5.2.0.22 build. Verify with SHA256SUMS."

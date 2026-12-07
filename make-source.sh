@@ -11,9 +11,12 @@ echo "$SHA  $W/src.tar.gz" | shasum -a 256 -c -
 mkdir "$W/x" && tar -xzf "$W/src.tar.gz" -C "$W/x"
 mv "$W/x/passless-$VER" "$W/x/sailfish-passless-$VER"
 S="$W/x/sailfish-passless-$VER"
+# macOS bsdtar would add ._* metadata files; GNU tar has no such option.
+TAR_OPTS=""
+tar --version 2>/dev/null | grep -q bsdtar && TAR_OPTS="--no-mac-metadata"
 mkdir "$S/.cargo"
-docker run --rm -v "$S":/s -w /s rust:latest sh -c 'cargo vendor --locked vendor > .cargo/config.toml'
+docker run --rm -v "$S":/s -w /s rust:1.100.1 sh -c 'cargo vendor --locked vendor > .cargo/config.toml'
 find "$W/x" -name "._*" -delete
-COPYFILE_DISABLE=1 tar --no-mac-metadata -C "$W/x" -czf "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz" "sailfish-passless-$VER"
+COPYFILE_DISABLE=1 tar $TAR_OPTS -C "$W/x" -czf "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz" "sailfish-passless-$VER"
 rm -rf "$W"
 ls -l "$OUT/rpm/sailfish-passless-$VER-vendored.tar.gz"

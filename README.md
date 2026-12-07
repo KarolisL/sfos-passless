@@ -37,27 +37,27 @@ OS versions, websites or authenticator features. Not submitted to Chum (see belo
 ## Requirements on the phone
 
 - Sailfish OS, aarch64.
-- A browser with passkey support. The stock browser has none; `sailfish-browser-next153` (from the
-  Chum repository) does.
+- **A newer browser build than the stock one.** The stock Sailfish Browser (Gecko 115) has no passkey
+  support. This was only tested with **`sailfish-browser-next153`** (Gecko 153) from the Chum
+  repository. A newer `-nextNNN` build, if Chum has one, should work too but is untested here.
 - `/dev/uhid` (group `uhid`), which Sailfish provides.
 
-## Install
+## Setting up passkeys, step by step
 
-Install the RPM (`rpm -U sailfish-passless-<version>.aarch64.rpm` as root). Then **log out and back
-in, or reboot**: the package adds the device user to the `uhid` group, which only applies to new
-sessions, and the service starts with the session. The first time a passkey is used after each boot,
-the system shows a Sailfish Secrets "confirm" dialog; confirm it.
-
-What the package installs:
-
-- `/usr/bin/passless` and the user service `/usr/lib/systemd/user/passless.service`.
-- A symlink in `/usr/lib/systemd/user/user-session.target.wants/` so the service is enabled (the
-  convention other Sailfish services use). No `systemctl enable` is needed.
-- The unit sets `PASSLESS_BACKEND_TYPE=local` and creates `~/.local/share/passless/local` first, so
-  there is no config file and no "create storage?" prompt.
-- A `%post` step that creates the `uhid` group if missing and adds the device user (uid 100000) to it.
-
-Logs: `journalctl --user -t passless` (or `sudo journalctl -t passless`).
+1. **Add the Chum repository** if you do not have it yet: install the Chum GUI application
+   (SailfishOS:Chum) from the Jolla Store, or follow the instructions at
+   <https://github.com/sailfishos-chum/main>.
+2. **Install the browser:** in the Chum app, search for `sailfish-browser-next153` (or a newer
+   `sailfish-browser-nextNNN`) and install it. It brings its own web engine packages
+   (`xulrunner-qt5-next153`, `sailfish-components-webview-qt5-next153`).
+3. **Install this package:** download the RPM from the
+   [Releases](https://github.com/KarolisL/sfos-passless/releases) page and install it
+   (see "Install" below).
+4. **Log out and back in, or reboot.** This applies the `uhid` group and starts the service.
+5. **Check the service:** `journalctl --user -t passless` should end with "Authenticator is running".
+6. **Use a passkey:** open the new browser, go to a site that supports passkeys, and register or log
+   in with a passkey. The first time after each boot, confirm the Sailfish Secrets dialog.
+   Test with an account that has another way in, in case something goes wrong.
 
 ### Remove
 
@@ -106,6 +106,12 @@ above this repository first.
   the tree and regenerate it with `diff -urN a b`.
 - The vendored tarball and the Rust toolchain are git-ignored.
 - Runtime dependencies: glibc, libgcc, libstdc++, libudev, zlib, Qt5Core and libsailfishsecrets.
+
+## Releases and CI
+
+GitHub Actions (`.github/workflows/build.yml`) builds the RPM on an arm64 runner with sfosbuild. Pushing
+a tag `v<Version>-<Release>` that matches the spec (for example `v0.27.4-4`) publishes the RPM and
+`SHA256SUMS` as a release. The workflow itself is AI-generated and has not been run yet.
 
 ## Chum
 
