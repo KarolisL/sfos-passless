@@ -31,29 +31,37 @@ What this repository adds on top of upstream:
 ## Status
 
 Works on the author's phone (Sailfish OS 5.2.0.22, aarch64): registering and using a passkey on one
-website with `sailfish-browser-next153` from Chum. Nothing else has been tested — no other devices,
+website with `sailfish-browser-next153` from OpenRepos. Nothing else has been tested — no other devices,
 OS versions, websites or authenticator features. Not submitted to Chum (see below).
 
 ## Requirements on the phone
 
 - Sailfish OS, aarch64.
-- **`sailfish-browser-next153`** (Gecko 153) from the Chum repository. The stock Sailfish Browser
-  (Gecko 115) has no passkey support, so the stock browser will not work.
+- **`sailfish-browser-next153`** (Gecko 153) from OpenRepos (user `aviarus`; it is **not** in
+  Chum). The stock Sailfish Browser (Gecko 115) has no passkey support, so the stock browser will not
+  work.
 - `/dev/uhid` (group `uhid`), which Sailfish provides.
 
 ## Setting up passkeys, step by step
 
-1. **Add the Chum repository** if you do not have it yet: install the Chum GUI application
-   (SailfishOS:Chum) from the Jolla Store, or follow the instructions at
-   <https://github.com/sailfishos-chum/main>.
-2. **Install the browser:** in the Chum app, search for `sailfish-browser-next153` and install it. It brings its own web engine packages
-   (`xulrunner-qt5-next153`, `sailfish-components-webview-qt5-next153`).
-3. **Install this package** with Harpoon (see below), or download the RPM from the
+1. **Install the browser** from OpenRepos. Add the repository and install the package as root (these
+   commands come from the
+   [Sailfish forum thread on passkeys](https://forum.sailfishos.org/t/passkey-support/31862/47)):
+
+       devel-su ssu ar openrepos-aviarus https://sailfish.openrepos.net/aviarus/personal-main.repo
+       devel-su ssu ur
+       devel-su pkcon refresh
+       devel-su pkcon install sailfish-browser-next153
+
+   The package page is <https://openrepos.net/content/aviarus/sailfish-browser-next153>. It brings
+   its own web engine packages (`xulrunner-qt5-next153`, `sailfish-components-webview-qt5-next153`).
+   It installs next to the stock browser.
+2. **Install this package** with Harpoon (see below), or download the RPM from the
    [Releases](https://github.com/KarolisL/sfos-passless/releases) page and install it
    (see "Install manually").
-4. **Log out and back in, or reboot.** This applies the `uhid` group and starts the service.
-5. **Check the service:** `journalctl --user -t passless` should end with "Authenticator is running".
-6. **Use a passkey:** open the `next153` browser, go to a site that supports passkeys, and register or log
+3. **Log out and back in, or reboot.** This applies the `uhid` group and starts the service.
+4. **Check the service:** `journalctl --user -t passless` should end with "Authenticator is running".
+5. **Use a passkey:** open the `next153` browser, go to a site that supports passkeys, and register or log
    in with a passkey. The first time after each boot, confirm the Sailfish Secrets dialog.
    Test with an account that has another way in, in case something goes wrong.
 
