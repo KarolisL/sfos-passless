@@ -40,6 +40,9 @@ OS versions, websites or authenticator features. Not submitted to Chum (see belo
 - **`sailfish-browser-next153`** (Gecko 153) from OpenRepos (user `aviarus`; it is **not** in
   Chum). The stock Sailfish Browser (Gecko 115) has no passkey support, so the stock browser will not
   work.
+  **Trust note:** this is a community build by one OpenRepos user. Its packages are unsigned, and
+  its source repository (named in the package metadata) could not be found, so the build cannot be
+  audited. It is widely used on the Sailfish forum, but install it only if you accept that.
 - `/dev/uhid` (group `uhid`), which Sailfish provides.
 
 ## Setting up passkeys, step by step
